@@ -1,26 +1,55 @@
 import { NextResponse } from 'next/server';
 import { execSync } from 'child_process';
+import { getDb } from '@/lib/mongodb';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    
-    // Validate input
+
     const {
-      age, gender, entryScore, attendance,
-      caScore, assignmentRate, lmsLogin,
-      studyHours, prevGPA
+      // identity fields
+      name,
+      matric,
+      level,
+
+      // model input features
+      age,
+      gender,
+      entryScore,
+      attendance,
+      caScore,
+      assignmentRate,
+      lmsLogin,
+      studyHours,
+      prevGPA,
     } = body;
 
-    if (!age || !gender || !entryScore || !attendance || !caScore || 
-        !assignmentRate || !lmsLogin || !studyHours || !prevGPA) {
+    if (!name || !matric || !level) {
       return NextResponse.json(
-        { error: 'All fields are required' },
+        { error: 'name, matric, and level are required' },
         { status: 400 }
       );
     }
 
-    // Call Python prediction script
+    // Validate input (features)
+    if (
+      age === undefined ||
+      !gender ||
+      entryScore === undefined ||
+      attendance === undefined ||
+      caScore === undefined ||
+      assignmentRate === undefined ||
+      lmsLogin === undefined ||
+      studyHours === undefined ||
+      prevGPA === undefined
+    ) {
+      return NextResponse.json(
+        { error: 'All feature fields are required' },
+        { status: 400 }
+      );
+    }
+
+    // Call Python prediction script (SVM)
     const inputData = JSON.stringify({
       age: Number(age),
       gender,
@@ -37,6 +66,29 @@ export async function POST(request: Request) {
     const output = execSync(command, { encoding: 'utf8', timeout: 30000 });
     const result = JSON.parse(output.trim());
 
+    // Save to MongoDB
+    const db = await getDb();
+
+    await db.collection('predictions').insertOne({
+      name: String(name),
+      matric: String(matric),
+      level: String(level),
+      features: {
+        age: Number(age),
+        gender: String(gender),
+        entryScore: Number(entryScore),
+        attendance: Number(attendance),
+        caScore: Number(caScore),
+        assignmentRate: Number(assignmentRate),
+        lmsLogin: Number(lmsLogin),
+        studyHours: Number(studyHours),
+        prevGPA: Number(prevGPA),
+      },
+      prediction: result.prediction,
+      probabilities: result.probabilities,
+      createdAt: new Date(),
+    });
+
     return NextResponse.json(result);
   } catch (error) {
     console.error('Prediction error:', error);
@@ -46,3 +98,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

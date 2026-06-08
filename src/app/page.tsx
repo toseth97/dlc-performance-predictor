@@ -33,16 +33,32 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'overview' | 'models' | 'features' | 'prediction'>('overview');
 
   useEffect(() => {
-    fetch('/api/results')
-      .then(res => res.json())
-      .then(data => {
-        setResults(data);
+    const load = async () => {
+      try {
+        const [resultsData, datasetMeta] = await Promise.all([
+          fetch('/api/results').then((r) => r.json()),
+          fetch('/api/dataset-metadata').then((r) => r.json()),
+        ]);
+
+        setResults({
+          ...resultsData,
+          dataset_info: {
+            ...resultsData.dataset_info,
+            total_samples: datasetMeta.total_samples,
+            training_samples: resultsData.dataset_info.training_samples,
+            testing_samples: resultsData.dataset_info.testing_samples,
+            features: datasetMeta.features,
+          },
+          class_distribution: datasetMeta.class_distribution,
+        });
+      } catch (err) {
+        console.error('Error loading dashboard data:', err);
+      } finally {
         setLoading(false);
-      })
-      .catch(err => {
-        console.error('Error loading results:', err);
-        setLoading(false);
-      });
+      }
+    };
+
+    load();
   }, []);
 
   const COLORS = ['#e74c3c', '#f39c12', '#27ae60', '#3498db'];
@@ -288,7 +304,7 @@ export default function Home() {
         {activeTab === 'prediction' && (
           <div className="space-y-6">
             <div className="bg-white rounded-lg shadow-md p-6">
-              <h2 className="text-xl font-bold text-gray-800 mb-4">Make a Prediction</h2>
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Make a Prediction</h2>
               <p className="text-gray-600 mb-6">
                 Enter student details below to predict their programming performance using the trained SVM model.
               </p>
@@ -311,6 +327,10 @@ export default function Home() {
 
 function PredictionForm() {
   const [formData, setFormData] = useState({
+    name: '',
+    matric: '',
+    level: '200',
+
     age: 22,
     gender: 'Male',
     entryScore: 70,
@@ -347,6 +367,40 @@ function PredictionForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Student Identity */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Student Name</label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Matric Number</label>
+          <input
+            type="text"
+            value={formData.matric}
+            onChange={(e) => setFormData({ ...formData, matric: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          />
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Level</label>
+          <select
+            value={formData.level}
+            onChange={(e) => setFormData({ ...formData, level: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          >
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="300">300</option>
+            <option value="400">400</option>
+          </select>
+        </div>
+
+        {/* Feature Inputs */}
         {[
           { label: 'Age', key: 'age', type: 'number', min: 18, max: 50 },
           { label: 'Entry Qualification Score (50-95)', key: 'entryScore', type: 'number', min: 50, max: 95 },
@@ -356,16 +410,24 @@ function PredictionForm() {
           { label: 'LMS Login Frequency (5-100)', key: 'lmsLogin', type: 'number', min: 5, max: 100 },
           { label: 'Study Hours per Week (2-25)', key: 'studyHours', type: 'number', min: 2, max: 25 },
           { label: 'Previous Semester GPA (1.5-5.0)', key: 'prevGPA', type: 'number', min: 1.5, max: 5.0, step: 0.1 },
-        ].map(field => (
+        ].map((field) => (
           <div key={field.key}>
             <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
             <input
               type={field.type}
               min={field.min}
               max={field.max}
-              step={(field as any).step}
-              value={(formData as any)[field.key]}
-              onChange={(e) => setFormData({ ...formData, [field.key]: parseFloat(e.target.value) || parseInt(e.target.value) })}
+              step={field.key === 'prevGPA' ? 0.1 : undefined}
+              value={String((formData as Record<string, unknown>)[field.key])}
+              onChange={(e) => {
+                const raw = e.target.value;
+                const parsed = field.key === 'prevGPA' ? parseFloat(raw) : parseInt(raw, 10);
+                const safe = Number.isNaN(parsed) ? 0 : parsed;
+                setFormData({
+                  ...formData,
+                  [field.key]: safe,
+                });
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
