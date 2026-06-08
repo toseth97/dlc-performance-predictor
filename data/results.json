@@ -1,0 +1,87 @@
+{
+  "models": {
+    "Decision Tree": {
+      "accuracy": 64.0,
+      "precision": 63.15,
+      "recall": 64.0,
+      "f1_score": 62.6
+    },
+    "Random Forest": {
+      "accuracy": 69.0,
+      "precision": 68.96,
+      "recall": 69.0,
+      "f1_score": 66.84
+    },
+    "Support Vector Machine": {
+      "accuracy": 70.0,
+      "precision": 70.43,
+      "recall": 70.0,
+      "f1_score": 67.72
+    },
+    "Naive Bayes": {
+      "accuracy": 69.0,
+      "precision": 68.58,
+      "recall": 69.0,
+      "f1_score": 67.19
+    }
+  },
+  "feature_importance": [
+    {
+      "Feature": "LMS_Login_Frequency",
+      "Importance": 0.18381637524913358
+    },
+    {
+      "Feature": "Previous_Semester_GPA",
+      "Importance": 0.17537724004042804
+    },
+    {
+      "Feature": "Continuous_Assessment_Score",
+      "Importance": 0.16555169067632253
+    },
+    {
+      "Feature": "Assignment_Submission_Rate",
+      "Importance": 0.12265359054830706
+    },
+    {
+      "Feature": "Attendance_Percentage",
+      "Importance": 0.11388629392771119
+    },
+    {
+      "Feature": "Entry_Qualification_Score",
+      "Importance": 0.08483249505464262
+    },
+    {
+      "Feature": "Study_Hours_per_Week",
+      "Importance": 0.0791498528252092
+    },
+    {
+      "Feature": "Age",
+      "Importance": 0.0639391811189155
+    },
+    {
+      "Feature": "Gender",
+      "Importance": 0.010793280559330307
+    }
+  ],
+  "class_distribution": {
+    "Average Performance": 292,
+    "Low Performance": 203,
+    "High Performance": 5
+  },
+  "dataset_info": {
+    "total_samples": 500,
+    "training_samples": 400,
+    "testing_samples": 100,
+    "features": [
+      "Age",
+      "Gender",
+      "Entry_Qualification_Score",
+      "Attendance_Percentage",
+      "Continuous_Assessment_Score",
+      "Assignment_Submission_Rate",
+      "LMS_Login_Frequency",
+      "Study_Hours_per_Week",
+      "Previous_Semester_GPA"
+    ]
+  }
+}
