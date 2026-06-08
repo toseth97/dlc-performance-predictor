@@ -105,9 +105,16 @@ export default function Home() {
       {/* Header */}
       <header className="bg-white shadow-lg">
         <div className="max-w-7xl mx-auto px-4 py-6">
-          <h1 className="text-3xl font-bold text-gray-800">
-            DLC Student Performance Prediction System
-          </h1>
+          <div className="flex items-center gap-4">
+            <img
+              src="/ui_logo.png"
+              alt="UI Logo"
+              className="w-12 h-12 object-contain"
+            />
+            <h1 className="text-3xl font-bold text-gray-800">
+              DLC Student Performance Prediction System
+            </h1>
+          </div>
           <p className="text-gray-600 mt-2">
             Machine Learning-Based Academic Performance Forecasting for Distance Learning Centre Students
           </p>
