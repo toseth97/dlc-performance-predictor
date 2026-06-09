@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { execSync } from 'child_process';
-import { getDb } from '@/lib/mongodb';
+import { connectToDatabase } from '@/lib/mongoose';
+import { migrateDatasetIfNeeded } from '@/lib/migrateDataset';
+import { PredictionModel } from '@/lib/models/Prediction';
 
 export async function POST(request: Request) {
   try {
@@ -49,6 +51,10 @@ export async function POST(request: Request) {
       );
     }
 
+    // Ensure DB connection + dataset is migrated
+    await connectToDatabase();
+    await migrateDatasetIfNeeded();
+
     // Call Python prediction script (SVM)
     const inputData = JSON.stringify({
       age: Number(age),
@@ -66,10 +72,8 @@ export async function POST(request: Request) {
     const output = execSync(command, { encoding: 'utf8', timeout: 30000 });
     const result = JSON.parse(output.trim());
 
-    // Save to MongoDB
-    const db = await getDb();
-
-    await db.collection('predictions').insertOne({
+    // Save prediction to MongoDB via Mongoose
+    await PredictionModel?.create({
       name: String(name),
       matric: String(matric),
       level: String(level),
@@ -86,7 +90,6 @@ export async function POST(request: Request) {
       },
       prediction: result.prediction,
       probabilities: result.probabilities,
-      createdAt: new Date(),
     });
 
     return NextResponse.json(result);
@@ -98,4 +101,5 @@ export async function POST(request: Request) {
     );
   }
 }
+
 
